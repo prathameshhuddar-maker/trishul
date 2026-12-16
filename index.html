@@ -472,18 +472,32 @@ function renderTab() {
   const E = S.E, G = E.G, P = E.P, B = $('tabBody'), names = braceNames(G.type);
   if ($('v3d') && $('v3d').__dispose) $('v3d').__dispose();
   if (S.tab === '3d') {
-    const ucs = [0, 0.5, 1].map((u) => `<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:12px;height:12px;border-radius:50%;background:#${Trishul3D.ucColour(u).toString(16).padStart(6, '0')}"></span>${u === 0 ? 'low' : u === 1 ? 'UC 1' : '0.5'}</span>`).join('');
-    const gp = E.fatigue.points[E.fatigue.governing];
-    B.innerHTML = `<div class="card"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px">
-      <div><h3 style="font-size:15px">Joint in 3D, to scale</h3><p class="small mute" style="margin:2px 0 0">Drag to rotate, scroll or pinch to zoom, right-drag to pan. ${G.type === 'OK' || G.type === 'KT' ? 'The models for this joint give the largest SCF anywhere along each weld, so each weld line (chord side and brace side) is coloured by its fatigue UC' : 'Spheres are the hot spots, coloured by fatigue UC'}; hover one for its values. Outlined: governing (${esc(weldName(G.type, gp.weld))}, ${sideName(gp.weld, gp.side)}, ${gp.loc}, UC ${f2(gp.UC)}).</p></div>
-      <div style="display:flex;gap:8px;align-items:center"><span class="small" style="display:flex;gap:10px">${ucs}</span><button type="button" id="v3ghost">See-through chord</button><button type="button" id="v3reset">Reset view</button></div></div>
-      <div id="v3d" style="min-height:420px;background:var(--soft);border-radius:12px"><p class="small mute" style="padding:16px">Loading the 3D view…</p></div>
-      <p class="small mute" style="margin:8px 0 0">Chord shown over a short length around the joint (the analysis uses L = ${G.L} m). Weld lines are the brace–chord intersections of the outer surfaces.${G.type === 'OK' ? ' Overlapped K: braces drawn whole (the lap brace is not trimmed at the through brace); lap-on-through-brace (LT) hot spots are listed on the Fatigue tab.' : ''} Chord-side marks sit just off the weld on the chord, brace-side marks on the brace.</p></div>`;
-    let ghost = false;
-    const draw = () => Trishul3D.view3D($('v3d'), E, { ghost, name: (p) => `${esc(weldName(G.type, p.weld))} · ${sideName(p.weld, p.side)} · ${p.loc}` });
+    const In = S.search.In, st = staticHS(E), stMap = new Map(E.fatigue.points.map((p, i) => [p, st[i].Sst]));
+    const Q = { range: { label: 'Fatigue hot-spot range', unit: 'MPa', value: (p) => fatMax(p, In) }, static: { label: 'Static peak stress', unit: 'MPa', value: (p) => stMap.get(p) }, uc: { label: 'Fatigue UC', unit: '', value: (p) => p.UC } };
+    S.v3 = Object.assign({ q: 'range', side: 'chord', loads: true, dims: false, ghost: false }, S.v3 || {});
+    const v = S.v3, onlyMax = G.type === 'OK' || G.type === 'KT';
+    const seg = (id, opts, cur) => `<div class="tog" style="margin:0" role="group">${opts.map(([k, n]) => `<button type="button" data-${id}="${k}" class="${k === cur ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    B.innerHTML = `<div class="card"><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:10px">
+      <div style="flex:1 1 320px"><h3 style="font-size:15px">Joint in 3D, to scale — stress along the weld toe</h3><p class="small mute" style="margin:2px 0 0">Drag to rotate, scroll or pinch to zoom, right-drag to pan; hover the band or a dot for values. ${onlyMax ? 'The models for this joint give the largest value along each weld, so each band is one colour (no variation around the weld is claimed).' : 'The band is interpolated (shape-preserving pchip, as in the MATLAB app) between the hot-spot positions: heel, saddles, toe' + (G.type === 'TY' ? ' and the 45° points' : '') + '.'}</p></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <select id="v3q" aria-label="Quantity" style="width:auto">${Object.entries(Q).map(([k, q]) => `<option value="${k}" ${k === v.q ? 'selected' : ''}>${q.label}</option>`).join('')}</select>
+        ${seg('side', [['chord', 'Chord side'], ['brace', 'Brace side']], v.side)}
+        <label class="small" style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="v3loads" ${v.loads ? 'checked' : ''} style="width:auto">Loads</label>
+        <label class="small" style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="v3dims" ${v.dims ? 'checked' : ''} style="width:auto">Dimensions</label>
+        <label class="small" style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="v3ghost" ${v.ghost ? 'checked' : ''} style="width:auto">See-through chord</label>
+        <button type="button" id="v3reset">Reset view</button></div></div>
+      <div id="v3d" style="min-height:440px;background:var(--soft);border-radius:12px"><p class="small mute" style="padding:16px">Loading the 3D view…</p></div>
+      <p class="small mute" style="margin:8px 0 0">Chord drawn over a short length around the joint (the analysis uses L = ${G.L} m). Black dots: hot-spot positions; red dot: largest value.${G.type === 'X' || G.type === 'K' ? ' The "max along the weld" values (no fixed position) are on the Fatigue tab.' : ''} Static peak stresses add all loads in absolute value (peak elastic values; see the Hot-spot stress tab).${G.type === 'OK' ? ' Overlapped K: the lap brace is not trimmed at the through brace, and the lap-on-through-brace (LT) weld is listed on the Fatigue tab.' : ''}</p></div>`;
+    const draw = () => Trishul3D.view3D($('v3d'), E, { side: v.side, value: Q[v.q].value, label: Q[v.q].label, unit: Q[v.q].unit, loads: v.loads, dims: v.dims, ghost: v.ghost, In,
+      name: (p) => `${esc(weldName(G.type, p.weld))} · ${sideName(p.weld, p.side)} · ${p.loc}` });
+    const redraw = () => { if (window.THREE && $('v3d')) draw(); };
     loadThree().then(() => { if (S.tab === '3d' && $('v3d')) draw(); }).catch(() => { $('v3d').innerHTML = '<p class="note" style="margin:12px">The 3D library could not be loaded.</p>'; });
+    $('v3q').onchange = (e) => { v.q = e.target.value; redraw(); };
+    B.querySelectorAll('[data-side]').forEach((b) => (b.onclick = () => { v.side = b.dataset.side; B.querySelectorAll('[data-side]').forEach((x) => x.classList.toggle('on', x === b)); redraw(); }));
+    $('v3loads').onchange = (e) => { v.loads = e.target.checked; redraw(); };
+    $('v3dims').onchange = (e) => { v.dims = e.target.checked; redraw(); };
+    $('v3ghost').onchange = (e) => { v.ghost = e.target.checked; redraw(); };
     $('v3reset').onclick = () => $('v3d').__reset && $('v3d').__reset();
-    $('v3ghost').onclick = () => { if (!window.THREE) return; ghost = !ghost; $('v3ghost').classList.toggle('on', ghost); draw(); };
   } else if (S.tab === 'sum') {
     const pr = G.br.map((b, i) => `<tr><td>${names[i]}</td><td>${b.d} × ${b.t}</td><td>${b.theta}°</td><td>${f2(P.beta[i])}</td><td>${f2(P.tau[i])}</td><td>${f2(P.dt[i], 1)}</td><td>${f2(E.static.br[i].IR)}</td></tr>`).join('');
     B.innerHTML = `<div class="row"><div class="card" style="flex:2 1 480px"><table><tr><th>Brace</th><th>d × t (mm)</th><th>θ</th><th>β</th><th>τ</th><th>d/t</th><th>Static IR</th></tr>${pr}</table>
