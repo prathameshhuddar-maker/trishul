@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRISHUL — offshore tubular joint design</title>
+<meta name="claude:search" content="TRISHUL is a web tool for sizing planar offshore tubular joints (X, gapped K, overlapped K and KT) to API RP 2A-WSD. The user picks a joint type, enters geometry ranges, brace and chord loads, fatigue loading and material, and the tool searches thousands of geometries with FE-corrected stress concentration factors, then shows candidates, static and fatigue checks and a report. It looks like a structural engineering design application with a step bar, forms, tables and charts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4F6F8,#0f1b24);--card:light-dark(#fff,#172631);--ink:light-dark(#16222E,#e6eef4);--mute:light-dark(#4A5D6E,#a7b8c6);--line:light-dark(#E3E8EE,#2a3b48);--acc:light-dark(#0B5E8A,#5fb3e0);--acc2:#F2A541;--soft:light-dark(#EAF3F9,#1d3443);--warnbg:light-dark(#FDF3E1,#3a2e17);--warn:light-dark(#7A5A12,#f2c97a);--bad:light-dark(#B23A2A,#ff8c7a);--good:light-dark(#1D6B45,#7fd6a6);--nav:#0E2A3D}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;margin:0;line-height:1.1}
+button,input,select{font:inherit;font-size:15px}
+input,select{padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);width:100%}
+button{cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;min-height:40px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:500}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+table{border-collapse:separate;border-spacing:0;width:100%}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:middle}
+.scroll{overflow-x:auto}.mute{color:var(--mute)}.small{font-size:12.5px}
+.chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--nav);color:#fff;padding:10px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:14px;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font-family:'Space Grotesk';font-size:20px;font-weight:600;letter-spacing:2px;color:#fff;text-decoration:none}
+nav{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+nav button{background:transparent;border:none;color:#A9BCCB;border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px;display:flex;gap:7px;align-items:center}
+nav button .n{width:20px;height:20px;border-radius:50%;background:#2B4559;color:#fff;font-size:11px;display:grid;place-items:center}
+nav button.on{background:var(--acc2);color:#0E2A3D}nav button.on .n{background:#0E2A3D}
+nav button.done{color:#fff}nav button.done .n{background:#2E8B57}
+main{max-width:1320px;margin:0 auto;padding:20px 16px 40px}
+.step{display:none}.step.on{display:block}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:stretch}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px}
+.head p{margin:4px 0 0;color:var(--mute)}
+</style>
+<header>
+<a class="brand" href="#" id="home"><svg width="24" height="24" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2v22M5 6c0 6 3 9 8 9s8-3 8-9M5 6l-2 3M21 6l2 3M13 2l-2 3M13 2l2 3" stroke="#F2A541" stroke-width="2" fill="none" stroke-linecap="round"/></svg>TRISHUL</a>
+<nav id="nav" aria-label="Workflow"></nav>
+<span class="small" id="loadState" style="color:#A9BCCB">Loading FE databases…</span>
+</header>
+<main>
+
+<style>
+.jgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:18px 0}
+.jcard{text-align:left;border:2px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--card)}
+.jcard.on{border-color:var(--acc)}.jcard[disabled]{opacity:.55;cursor:not-allowed}
+.jcard svg{width:100%;height:100px;background:var(--soft);border-radius:10px}
+.jcard b{font-family:'Space Grotesk';font-size:18px}
+</style>
+<section class="step on" id="s0">
+<div id="homeBox">
+<div style="text-align:center;padding:24px 0 8px">
+<h1 style="font-size:42px;color:var(--ink)">Size offshore tubular joints in minutes</h1>
+<p class="mute" style="max-width:720px;margin:10px auto 0">FE-corrected stress concentration factors with API RP 2A-WSD strength and fatigue checks, for T/Y, X, gapped K, overlapped K and KT joints. What would you like to do?</p>
+</div>
+<div class="modes big" id="modeBox">
+<button type="button" class="mode" data-m="design"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="20" cy="20" r="12" fill="none" stroke="currentColor" stroke-width="3"/><line x1="29" y1="29" x2="42" y2="42" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg><b>Design a joint</b><span class="small mute">Give size ranges and loads. TRISHUL searches thousands of geometries and shortlists the best ones.</span></button>
+<button type="button" class="mode" data-m="check"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 25l7 7 13-15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Check a geometry</b><span class="small mute">Give the exact sizes of a joint you already have. TRISHUL runs the same SCF, static and fatigue checks on it.</span></button>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">
+<button id="loadExample">Load KT example</button>
+<label style="display:inline-flex"><span class="sr" style="position:absolute;left:-9999px">Open project file</span><input type="file" id="openFile" accept=".json" style="display:none"><button id="openBtn" type="button">Open project</button></label>
+</div>
+</div>
+<div id="galBox" style="display:none">
+<div class="head" style="margin-top:6px"><div><h2 style="font-size:26px" id="galHead">Design a joint</h2><p>Choose the joint type.</p></div><button type="button" id="backHome">← Design or check</button></div>
+<div class="jgrid" id="jgrid"></div>
+<div style="display:flex;justify-content:center"><button class="pri" id="goInputs">Continue</button></div>
+</div>
+</section>
+
+<style>
+.modes{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:4px 0 18px}
+.mode{flex:0 1 360px;text-align:left;padding:14px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:inherit;cursor:pointer}
+.mode.on{border:2px solid var(--acc);background:var(--soft)}
+.modes.big{gap:18px;margin:18px 0 26px}.modes.big .mode{flex:0 1 380px;display:flex;flex-direction:column;gap:8px;padding:26px 24px;font-size:18px}
+.modes.big .mode svg{width:44px;height:44px;color:var(--acc)}.modes.big .mode:hover{border-color:var(--acc)}
+#nav button.skip{opacity:.4;text-decoration:line-through}
+.nom svg{width:100%;background:var(--soft);border-radius:10px}
+.gt input{min-width:70px}
+.tog{display:flex;gap:8px;margin-bottom:8px}.tog button.on{border:2px solid var(--acc);background:var(--soft)}
+.note{font-size:12.5px;padding:8px 10px;border-radius:8px;background:var(--warnbg);color:var(--warn)}
+</style>
+<section class="step" id="s1">
+<div class="head"><div><h2 style="font-size:26px">Inputs — <span class="jn"></span> joint</h2><p>Defaults are filled in; change what applies to your joint.</p></div>
+<button class="pri" id="openCrit">Next: choose design criterion</button></div>
+<div class="row">
+<div class="card nom" style="flex:1 1 340px;display:flex;flex-direction:column;gap:10px"><h3 style="font-size:16px">Nomenclature</h3><div id="nomSvg"></div>
+<table id="nomTable"></table></div>
+<div class="card" style="flex:2 1 520px"><h3 style="font-size:16px;margin-bottom:8px" id="geoHead">1 · Geometry search range</h3>
+<div class="scroll"><table class="gt" id="rangeTable"></table></div>
+<div id="checkNote"></div>
+<p class="small mute" style="margin:8px 0 0" id="geoHelp">The search samples geometries spread evenly over these ranges, keeps those inside the FE database, then refines around the best. Diameters are rounded to 10 mm and walls to 1 mm.</p></div>
+</div>
+<div class="row" style="margin-top:16px">
+<div class="card" style="flex:1 1 400px"><h3 style="font-size:16px;margin-bottom:8px">2 · Static brace loads</h3>
+<div class="scroll"><table id="loadTable"></table></div>
+<h3 style="font-size:16px;margin:14px 0 8px">3 · Chord loads (Qf, API 4.3-2)</h3>
+<table><tr><th>Axial P (kN)</th><th>In-plane M (kN·m)</th><th>Out-of-plane M (kN·m)</th></tr>
+<tr><td><input type="number" id="Pc" value="-2400"></td><td><input type="number" id="Mci" value="310"></td><td><input type="number" id="Mco" value="95"></td></tr></table></div>
+<div class="card" style="flex:1 1 400px"><h3 style="font-size:16px;margin-bottom:8px">4 · Fatigue loading</h3>
+<div class="tog"><button id="tWeib" class="on" type="button">Weibull long-term</button><button id="tTable" type="button">Stress-range table</button></div>
+<div id="weibBox"><table>
+<tr><th>Shape parameter h</th><td><input type="number" id="wh" value="1.0" step="0.05"></td></tr>
+<tr><th>Cycles per year</th><td><input type="number" id="wn" value="4000000"></td></tr>
+<tr><th>Largest fatigue range ÷ static load</th><td><input type="number" id="wr" value="0.30" step="0.01"></td></tr></table>
+<p class="small mute" id="weibHelp" style="margin:6px 0 0">The largest stress range expected once in the design life, as a fraction of the static (extreme) brace loads in section 2. With 0.30, a brace carrying 1500 kN statically sees a largest fatigue range of 450 kN. All smaller ranges follow the Weibull distribution with shape h over the life's total cycles (API C5.2).</p><p class="small mute" id="weibCyc" style="margin:4px 0 0"></p></div>
+<div id="tableBox" style="display:none"><p class="small mute" style="margin:0 0 6px">Each block is a stress range given as a fraction of the static brace loads in section 2, with its number of cycles per year.</p><table id="binTable"></table><button type="button" id="addBin" style="margin-top:6px">Add block</button></div>
+<table style="margin-top:10px">
+<tr><th>Design life (yr)</th><td><input type="number" id="life" value="25"></td></tr>
+<tr><th>Safety factor (Table 5.2.5-1)</th><td><input type="number" id="SF" value="2"></td></tr>
+<tr><th>Environment</th><td><select id="env"><option value="cp">Seawater with CP</option><option value="air">Air / coated</option></select></td></tr>
+<tr><th>S–N curve</th><td>WJ (API 5.5), thickness exponent 0.25</td></tr></table></div>
+<div class="card" style="flex:1 1 300px"><h3 style="font-size:16px;margin-bottom:8px">5 · Material and search</h3>
+<table><tr><th>Yield Fy (MPa)</th><td><input type="number" id="Fy" value="345"></td></tr>
+<tr><th>Safety factor, static</th><td><input type="number" id="FS" value="1.6" step="0.1"></td></tr>
+<tr><th>Geometries to sample</th><td><input type="number" id="nS" value="10000" step="1000"></td></tr></table>
+<div style="border:1.5px dashed var(--line);border-radius:10px;padding:12px;margin-top:10px;font-size:13px" class="mute">
+<label for="ssFile">Stress–strain curve (CSV: strain, stress in MPa) — optional</label>
+<input type="file" id="ssFile" accept=".csv,.txt" style="margin-top:6px">
+<div id="ssInfo" class="small" style="margin-top:4px">Not loaded: an elastic–perfectly plastic curve with Fy is used.</div></div></div>
+</div>
+</section>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(14,42,61,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal.on{display:flex}.dlg{background:var(--card);border-radius:16px;padding:20px;max-width:520px;width:100%;display:flex;flex-direction:column;gap:10px}
+.crit{text-align:left;border:2px solid var(--line);border-radius:10px;padding:10px 12px}.crit.on{border-color:var(--acc);background:var(--soft)}
+.bar{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}.bar>div{height:100%;background:var(--acc);width:0}
+</style>
+<div class="modal" id="critModal" role="dialog" aria-label="Design criterion"><div class="dlg">
+<h3 style="font-size:20px">What should govern the choice?</h3>
+<div id="critList" style="display:flex;flex-direction:column;gap:8px"></div>
+<div id="bandBox" style="display:none;gap:8px;align-items:center"><label for="b1">UC band</label><input id="b1" type="number" value="0.85" step="0.01" style="width:90px"><span>to</span><input id="b2" type="number" value="0.95" step="0.01" style="width:90px" aria-label="UC band upper"></div>
+<div id="runBox" style="display:none"><div class="bar"><div id="runBar"></div></div><div class="small mute" id="runTxt" style="margin-top:4px"></div></div>
+<div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" id="closeCrit">Back to inputs</button><button class="pri" type="button" id="runSearch">Run search</button></div>
+</div></div>
+
+<style>
+#cTable tr{cursor:pointer}#cTable tr.sel td{background:var(--warnbg)}
+.plot{width:100%;height:320px;display:block}
+.lim{color:var(--warn)}
+</style>
+<section class="step" id="s2">
+<div class="head"><div><h2 style="font-size:26px">Candidates — <span id="critName"></span></h2><p id="candInfo"></p></div>
+<button class="pri" id="goResults">Open results</button></div>
+<div class="row">
+<div class="card scroll" style="flex:999 1 560px;padding:0"><table id="cTable"></table></div>
+<div class="card" style="flex:1 1 380px"><h3 style="font-size:15px">Every valid geometry searched</h3><svg class="plot" id="scatter" role="img" aria-label="Governing UC against steel mass for all searched geometries"></svg>
+<div class="small mute">Grey: passes · red: fails (UC shown capped at 2) · blue: shortlist · orange: selected. Click a dot.</div></div>
+</div>
+</section>
+
+<style>
+.cards4{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.kpi div:first-child{font-size:12px;color:var(--mute)}.kpi div:last-child{font-size:24px;font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tabs button{border:none;background:none;border-bottom:3px solid transparent;border-radius:0;color:var(--mute)}.tabs button.on{border-color:var(--acc);color:var(--acc)}
+.hbar{display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr) 72px;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.hbar .t{height:12px;background:var(--soft);border-radius:6px;position:relative}.hbar .t div{height:12px;border-radius:6px}
+</style>
+<section class="step" id="s3">
+<div class="head"><div><h2 style="font-size:26px">Results</h2><p id="resDesc"></p></div><button class="pri" id="goReport">Make report</button></div>
+<div class="cards4" id="kpis"></div>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div id="tabBody"></div>
+</section>
+
+<section class="step" id="s4">
+<div class="head"><div><h2 style="font-size:26px">Report</h2><p>Every shortlisted geometry from your searches, and every geometry you checked, is listed. Tick the ones to report, choose how to package them and which sections to include.</p></div></div>
+<div class="card scroll" style="padding:0;margin-bottom:16px"><table id="repTable"></table></div>
+<div class="row">
+<div class="card" style="flex:1 1 320px;display:flex;flex-direction:column;gap:8px">
+<h3 style="font-size:16px">Package</h3>
+<label><input type="radio" name="pack" value="combined" checked style="width:auto"> Ticked geometries — one combined report</label>
+<label><input type="radio" name="pack" value="separate" style="width:auto"> Ticked geometries — one report each</label>
+<h3 style="font-size:16px;margin-top:8px">Sections</h3>
+<div id="secList"></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button class="pri" id="mkReport">Download report</button><button id="saveProj">Save project</button></div>
+<div class="small mute" id="dlInfo"></div></div>
+<div class="card" style="flex:2 1 480px;max-height:640px;overflow:auto" id="repPreview"></div>
+</div>
+</section>
+</main>
+<footer class="small mute" style="text-align:center;padding:10px">TRISHUL™ — IIT Gandhinagar · FE-corrected SCFs (Gaussian-process models trained on ANSYS results) with API RP 2A-WSD 21st ed., Errata and Supplements 1–2 · same engine as the TRISHUL MATLAB app (T/Y v3.5, multi-brace v4)</footer>
+
+<script src="trishul_engine.js"></script>
+<script src="trishul_3d.js"></script>
+<script>
+{
+const $ = (i) => document.getElementById(i);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const f2 = (v, d = 2) => (v === undefined || v === null || isNaN(v) ? '–' : (+v).toFixed(d));
+let MODELS = null;
+const S = { mode: 'design', step: 0, joint: 'KT', crit: 'lightest', weib: true, bins: [[0.05, 3e6], [0.1, 8e5], [0.2, 9e4], [0.3, 4e3]], ss: null, search: null, sel: 0, tab: 'sum', E: null, report: [] };
+
+// ---------------------------------------------------------------- data for joint types
+const JT = {
+  TY: { name: 'T / Y', desc: 'One brace on the chord, at any angle from 30° to 90°.', db: '154 FE models' },
+  X: { name: 'X', desc: 'Two identical braces on opposite sides of the chord.', db: '152 FE models' },
+  K: { name: 'K — gapped', desc: 'Two braces on one side with a gap between the toes; each brace sized on its own.', db: '227 FE models' },
+  OK: { name: 'K — overlapped', desc: 'Two overlapping braces; the thicker one runs through to the chord.', db: '174 FE models' },
+  KT: { name: 'KT', desc: 'Two identical outer braces and a central 90° brace, equal gaps.', db: '175 FE models' }
+};
+const groups = (J) => ({ TY: ['Brace'], X: ['Braces A = B'], K: ['Brace A', 'Brace B'], OK: ['Brace 1', 'Brace 2'], KT: ['Outer braces A = C', 'Central brace B'] }[J]);
+const braceNames = (J) => ({ TY: ['A'], X: ['A', 'B'], K: ['A', 'B'], OK: ['1', '2'], KT: ['A', 'B', 'C'] }[J]);
+const DEF = {
+  TY: { d: [[400, 1200]], t: [[12, 40]], theta: [40, 90], g: [0, 0], P: [1500], Mi: [150], Mo: [80] },
+  X: { d: [[600, 1000]], t: [[14, 30]], theta: [40, 80], g: [0, 0], P: [1500, 1500], Mi: [100, 100], Mo: [50, 50] },
+  K: { d: [[600, 1000], [500, 900]], t: [[14, 30], [12, 28]], theta: [35, 60], g: [50, 400], P: [1500, -1200], Mi: [100, 60], Mo: [50, 30] },
+  OK: { d: [[700, 1100], [500, 900]], t: [[18, 34], [12, 26]], theta: [40, 60], g: [150, 450], P: [1500, -1200], Mi: [100, 60], Mo: [50, 30] },
+  KT: { d: [[600, 1000], [500, 900]], t: [[14, 30], [12, 28]], theta: [35, 60], g: [50, 400], P: [1800, -1250, 1800], Mi: [120, 45, 120], Mo: [60, 20, 60] }
+};
+const sketch = (J) => {
+  const L = (x1, y1, x2, y2, w = 11) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#0B5E8A" stroke-width="${w}" stroke-linecap="round"/>`;
+  const ch = (y) => `<rect x="10" y="${y}" width="180" height="22" rx="11" fill="#C9D6E1" stroke="#5B7489"/>`;
+  const m = { TY: ch(70) + L(100, 70, 70, 10), X: ch(40) + L(100, 40, 65, 4) + L(100, 62, 135, 100), K: ch(70) + L(80, 70, 40, 10) + L(120, 70, 160, 10),
+    OK: ch(70) + L(97, 70, 57, 10) + L(103, 70, 143, 10, 9), KT: ch(70) + L(60, 70, 25, 10) + L(100, 70, 100, 8) + L(140, 70, 175, 10) };
+  return `<svg viewBox="0 0 200 104" role="img" aria-label="${JT[J].name} joint sketch">${m[J]}</svg>`;
+};
+
+// ---------------------------------------------------------------- navigation
+const STEPS = ['Joint', 'Inputs', 'Candidates', 'Results', 'Report'];
+function go(k) {
+  if (S.mode === 'check' && k === 2) k = S.step > 2 ? 1 : 3;
+  if (k >= 2 && !S.search) k = Math.min(k, 1);
+  if (k === 3 && !S.E) k = 2;
+  S.step = k;
+  STEPS.forEach((_, i) => $('s' + i).classList.toggle('on', i === k));
+  renderNav(); window.scrollTo(0, 0);
+  if (k === 4) renderReport();
+}
+function renderNav() {
+  $('nav').innerHTML = STEPS.map((s, i) => `<button type="button" data-s="${i}" class="${i === S.step ? 'on' : (i < S.step ? 'done' : '')}${S.mode === 'check' && i === 2 ? ' skip' : ''}" ${S.mode === 'check' && i === 2 ? 'disabled title="Not used when checking a single geometry"' : ''}><span class="n">${i + 1}</span>${s}</button>`).join('');
+}
+$('nav').onclick = (e) => { const b = e.target.closest('button'); if (b) go(+b.dataset.s); };
+$('home').onclick = (e) => { e.preventDefault(); S.picked = false; showHome(); go(0); };
+
+// ---------------------------------------------------------------- step 0: joint gallery
+function renderGallery() {
+  $('jgrid').innerHTML = Object.entries(JT).map(([k, j]) => `<button type="button" class="jcard ${k === S.joint ? 'on' : ''}" data-j="${k}" ${j.off ? 'disabled' : ''}>${sketch(k)}<b>${j.name}</b><span class="small mute">${j.desc}</span><span class="small" style="color:var(--acc)">${j.db}</span></button>`).join('');
+  $('goInputs').textContent = `Continue: ${S.mode === 'check' ? 'check' : 'design'} a ${JT[S.joint].name} joint`;
+}
+$('jgrid').onclick = (e) => { const b = e.target.closest('.jcard'); if (!b || b.disabled) return; if (b.dataset.j !== S.joint) { S.joint = b.dataset.j; S.search = null; S.E = null; buildInputs(); } renderGallery(); };
+$('goInputs').onclick = () => go(1);
+function setMode(m) {
+  if (m !== S.mode) { S.mode = m; S.search = null; S.E = null; buildInputs(); }
+  S.picked = true; showHome();
+  renderGallery(); renderNav();
+}
+function showHome() {
+  $('homeBox').style.display = S.picked ? 'none' : ''; $('galBox').style.display = S.picked ? '' : 'none';
+  $('galHead').textContent = S.mode === 'check' ? 'Check a geometry' : 'Design a joint';
+}
+$('modeBox').onclick = (e) => { const b = e.target.closest('.mode'); if (b) setMode(b.dataset.m); };
+$('backHome').onclick = () => { S.picked = false; showHome(); };
+
+// ---------------------------------------------------------------- step 1: inputs
+const DBR = { TY: { th: '28° – 90°', z: null }, X: { th: '30° – 90°', z: null }, K: { th: '30° – 90°', z: ['ζ', 'g / D', '0.04 – 1.0'] }, OK: { th: '30° – 90°', z: ['q', 'overlap length', 'max(d_lap/4, 150 mm) – 60% of lap footprint'] }, KT: { th: '30° – 80° outer; central 90°', z: ['ζ', 'g / D', '0.04 – 1.0'] } };
+function nomSvg(J) {
+  const t = (x, y, s, c = 'var(--ink)') => `<text x="${x}" y="${y}" font-size="12" fill="${c}" font-family="Inter">${s}</text>`;
+  const L = (x1, y1, x2, y2, c = '#0B5E8A', w = 15) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" opacity=".85"/>`;
+  let s = `<rect x="10" y="120" width="340" height="30" rx="6" fill="#DCE5EC" stroke="#5B7489"/>` + t(16, 170, 'Chord D × T, length L (α = 2L/D)');
+  if (J === 'TY') s += L(180, 120, 126, 30) + t(40, 24, 'Brace d × t') + t(150, 104, 'θ', '#C26B12');
+  if (J === 'X') s += L(180, 120, 112, 32) + L(180, 150, 236, 222) + t(54, 26, 'Brace A d × t') + t(246, 210, 'Brace B = A') + t(122, 102, 'θ', '#C26B12');
+  if (J === 'K') s += L(140, 120, 72, 32) + L(220, 120, 290, 32, '#2E7D6B') + t(16, 24, 'Brace A dA × tA') + t(240, 24, 'Brace B dB × tB') + t(150, 104, '← g →');
+  if (J === 'OK') s += L(172, 120, 102, 32, '#0B5E8A', 18) + L(186, 120, 260, 32, '#2E7D6B') + t(20, 24, 'Through brace (thicker)') + t(232, 24, 'Lap brace') + t(150, 196, 'q = overlap length');
+  if (J === 'KT') s += L(110, 120, 48, 32) + L(180, 120, 180, 22, '#2E7D6B') + L(250, 120, 312, 32) + t(10, 22, 'A do × to') + t(150, 14, 'B dc × tc') + t(290, 22, 'C = A') + t(188, 80, '90°', '#C26B12') + t(118, 106, 'g') + t(232, 106, 'g');
+  return `<svg viewBox="0 0 360 230" role="img" aria-label="${JT[J].name} nomenclature">${s}</svg>`;
+}
+const CHK = { TY: { D: 1200, T: 40, b: [[700, 20, 60]] }, X: { D: 1000, T: 30, b: [[700, 20, 60]] }, K: { D: 1000, T: 30, b: [[750, 20, 45], [650, 16, 45]], g: 150 },
+  OK: { D: 1000, T: 32, b: [[850, 26, 50], [650, 18, 50]], q: 250 }, KT: { D: 1000, T: 30, b: [[700, 20, 45], [600, 16, 90]], g: 120 } };
+function checkTable(J) {
+  const c = CHK[J], row = (lab, id, v) => `<tr><th>${lab}</th><td><input type="number" id="${id}" value="${v}" aria-label="${lab}"></td></tr>`;
+  let h = '<tr><th style="width:55%">Parameter</th><th>Value</th></tr>' + row('Chord D (mm)', 'cD', c.D) + row('Chord T (mm)', 'cT', c.T);
+  const nm = { TY: ['Brace'], X: ['Braces A = B'], K: ['Brace A', 'Brace B'], OK: ['Brace 1', 'Brace 2'], KT: ['Outer braces A = C', 'Central brace B'] }[J];
+  c.b.forEach((b, i) => { h += row(`${nm[i]} d (mm)`, `cd${i}`, b[0]) + row(`${nm[i]} t (mm)`, `ct${i}`, b[1]); if (!(J === 'KT' && i === 1)) h += row(`${nm[i]} θ (°)`, `cth${i}`, b[2]); });
+  if (J === 'KT') h += '<tr><td colspan="2" class="small mute">Central brace B is at 90°; both gaps are equal.</td></tr>';
+  if (J === 'K' || J === 'KT') h += row('Gap g (mm)', 'cg', c.g);
+  if (J === 'OK') h += row('Overlap q (mm)', 'cq', c.q) + '<tr><td colspan="2" class="small mute">The thicker brace is taken as the through brace.</td></tr>';
+  return h + row('Chord length L (m)', 'rL', 12);
+}
+function readCheckGeom() {
+  const J = S.joint, b = (i, th) => ({ d: num(`cd${i}`), t: num(`ct${i}`), theta: th === undefined ? num(`cth${i}`) : th });
+  const G = { type: J, D: num('cD'), T: num('cT'), L: num('rL') };
+  if (J === 'TY') { G.br = [b(0)]; G.g = NaN; }
+  else if (J === 'X') { G.br = [b(0), b(0)]; G.g = NaN; }
+  else if (J === 'K') { G.br = [b(0), b(1)]; G.g = num('cg'); }
+  else if (J === 'OK') { G.br = [b(0), b(1)]; G.g = -num('cq'); }
+  else { G.br = [b(0), b(1, 90), b(0)]; G.g = num('cg'); }
+  return G;
+}
+function checkProblems(G) {             // hard faults stop the check; soft ones become warnings
+  const hard = [], soft = [], nm = braceNames(G.type);
+  const vals = [G.D, G.T, G.L, ...G.br.flatMap((b) => [b.d, b.t, b.theta])];
+  if (vals.some((v) => !(v > 0))) hard.push('every size must be a positive number');
+  G.br.forEach((b, i) => { if (b.d >= G.D) hard.push(`brace ${nm[i]} d must be smaller than chord D`); if (2 * b.t >= b.d) hard.push(`brace ${nm[i]} wall is too thick for its diameter`); });
+  if (2 * G.T >= G.D) hard.push('chord wall is too thick for its diameter');
+  if ((G.type === 'K' || G.type === 'KT') && !(G.g > 0)) hard.push('gap g must be positive (use the overlapped K joint for overlap)');
+  if (G.type === 'OK' && !(-G.g > 0)) hard.push('overlap q must be positive');
+  if (G.type === 'OK' && G.br[0].t === G.br[1].t) hard.push('the two braces need different wall thicknesses (the thicker one is the through brace)');
+  if (hard.length) return { hard, soft };
+  G.br.forEach((b, i) => { if (b.t > G.T) soft.push(`brace ${nm[i]} t is thicker than the chord wall`); if (b.d / b.t < 15 || b.d / b.t > 60) soft.push(`brace ${nm[i]} d/t = ${(b.d / b.t).toFixed(1)} is outside 15–60`); if (b.d > 0.95 * G.D) soft.push(`brace ${nm[i]} β above 0.95`); });
+  if (G.type === 'OK') { const P = Trishul.jointParams(G), dT = G.br[P.through].d, dL = G.br[P.lap].d, thL = G.br[P.lap].theta, q = -G.g;
+    if (dL > dT) soft.push('lap brace is larger than the through brace');
+    if (q < Math.max(dL / 4, 150)) soft.push(`overlap ${q} mm is below the database minimum (${Math.max(dL / 4, 150).toFixed(0)} mm)`);
+    if (q > 0.6 * dL / Math.sin(thL * Math.PI / 180)) soft.push('overlap is above 60% of the lap brace footprint'); }
+  return { hard, soft };
+}
+function runCheck() {
+  if (!MODELS) { $('checkNote').innerHTML = '<p class="note">The FE databases are still loading. Try again in a moment.</p>'; return; }
+  const { In } = readInputs(), G = readCheckGeom(), pr = checkProblems(G);
+  if (pr.hard.length) { $('checkNote').innerHTML = `<p class="note">Cannot check this joint: ${esc(pr.hard.join('; '))}.</p>`; return; }
+  let E;
+  try { E = Trishul.evaluateJoint(MODELS, G, In, { allSd: true }); } catch (err) { $('checkNote').innerHTML = `<p class="note">The check failed: ${esc(err.message)}</p>`; return; }
+  $('checkNote').innerHTML = '';
+  const opt = { G, UC: E.UC, mass: E.mass, governs: E.governs, IR: E.static.IR, fatUC: E.fatigue.UC, life: E.fatigue.life, limits: [] };
+  S.search = { res: { opts: [opt], all: [], sampled: 1 }, R: null, In, joint: S.joint, secs: 0, check: true }; S.sel = 0;
+  S.E = E; S.E.limits = []; S.E.no = 1; S.E.check = true; S.E.soft = pr.soft;
+  if (S.tab === 'space') S.tab = 'sum';
+  renderResults(); go(3);
+}
+function buildInputs() {
+  const J = S.joint, d = DEF[J], g = groups(J);
+  document.querySelectorAll('.jn').forEach((e) => (e.textContent = JT[J].name));
+  $('nomSvg').innerHTML = nomSvg(J);
+  const z = DBR[J].z;
+  $('nomTable').innerHTML = `<tr><th>Symbol</th><th>Definition</th><th>FE database range</th></tr><tr><td>β</td><td>d / D</td><td>${J === 'TY' ? '0.20 – 0.90' : '0.20 – 0.95'}</td></tr><tr><td>γ</td><td>D / 2T</td><td>10 – 32</td></tr><tr><td>τ</td><td>t / T</td><td>${J === 'TY' ? '0.20 – 0.80' : '0.20 – 1.00'}</td></tr><tr><td>θ</td><td>brace angle</td><td>${DBR[J].th}</td></tr>${z ? `<tr><td>${z[0]}</td><td>${z[1]}</td><td>${z[2]}</td></tr>` : ''}<tr><td>α</td><td>2L / D</td><td>${J === 'TY' ? '6 – 40' : '8 – 40'}</td></tr>`;
+  const r = (lab, id, a, b) => `<tr><th>${lab}</th><td><input type="number" id="${id}0" value="${a}" aria-label="${lab} minimum"></td><td><input type="number" id="${id}1" value="${b}" aria-label="${lab} maximum"></td></tr>`;
+  let h = '<tr><th style="width:40%">Parameter</th><th>Min</th><th>Max</th></tr>' + r('Chord D (mm)', 'rD', 800, 1600) + r('Chord T (mm)', 'rT', 20, 60);
+  g.forEach((n, i) => { h += r(`${n} d (mm)`, `rd${i}_`, d.d[i][0], d.d[i][1]) + r(`${n} t (mm)`, `rt${i}_`, d.t[i][0], d.t[i][1]); });
+  h += r(J === 'KT' ? 'Outer brace θ (°)' : 'Brace angle θ (°)', 'rth', d.theta[0], d.theta[1]);
+  if (J !== 'X' && J !== 'TY') h += r(J === 'OK' ? 'Overlap q (mm)' : 'Gap g (mm)', 'rg', d.g[0], d.g[1]);
+  h += `<tr><th>Chord length L (m)</th><td><input type="number" id="rL" value="12"></td><td></td></tr>`;
+  if (S.mode === 'check') h = checkTable(J);
+  $('rangeTable').innerHTML = h; $('checkNote').innerHTML = '';
+  $('geoHead').textContent = S.mode === 'check' ? '1 · Joint geometry (exact)' : '1 · Geometry search range';
+  $('geoHelp').textContent = S.mode === 'check' ? 'Enter the sizes of the joint to check. Values outside the FE database range are still checked, with a warning, because the models then extrapolate.' : 'The search samples geometries spread evenly over these ranges, keeps those inside the FE database, then refines around the best. Diameters are rounded to 10 mm and walls to 1 mm.';
+  $('openCrit').textContent = S.mode === 'check' ? 'Check this joint' : 'Next: choose design criterion';
+  $('loadTable').innerHTML = '<tr><th>Brace</th><th>Axial (kN)</th><th>IPB (kN·m)</th><th>OPB (kN·m)</th></tr>' + braceNames(J).map((n, i) => `<tr><th>${n}</th><td><input type="number" id="P${i}" value="${d.P[i]}"></td><td><input type="number" id="Mi${i}" value="${d.Mi[i]}"></td><td><input type="number" id="Mo${i}" value="${d.Mo[i]}"></td></tr>`).join('') + '<tr><td colspan="4" class="small mute">Axial tension positive. Fatigue ranges are taken from these loads (factor or blocks in section 4).</td></tr>';
+  renderBins();
+}
+function renderBins() {
+  $('binTable').innerHTML = '<tr><th>Block</th><th>Range / static</th><th>Cycles per year</th><th></th></tr>' + S.bins.map((b, i) => `<tr><td>${i + 1}</td><td><input type="number" step="0.01" data-b="${i}" data-c="0" value="${b[0]}"></td><td><input type="number" data-b="${i}" data-c="1" value="${b[1]}"></td><td><button type="button" data-del="${i}" aria-label="Remove block ${i + 1}" style="min-height:32px;padding:2px 8px">×</button></td></tr>`).join('');
+}
+$('binTable').oninput = (e) => { const t = e.target; if (t.dataset.b !== undefined) S.bins[+t.dataset.b][+t.dataset.c] = +t.value; };
+$('binTable').onclick = (e) => { const b = e.target.closest('[data-del]'); if (b && S.bins.length > 1) { S.bins.splice(+b.dataset.del, 1); renderBins(); } };
+$('addBin').onclick = () => { S.bins.push([0.4, 1e3]); renderBins(); };
+$('tWeib').onclick = () => { S.weib = true; $('tWeib').classList.add('on'); $('tTable').classList.remove('on'); $('weibBox').style.display = ''; $('tableBox').style.display = 'none'; };
+$('tTable').onclick = () => { S.weib = false; $('tTable').classList.add('on'); $('tWeib').classList.remove('on'); $('weibBox').style.display = 'none'; $('tableBox').style.display = ''; };
+$('ssFile').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const pts = (await f.text()).split(/\r?\n/).map((l) => l.split(/[,;\t ]+/).map(Number)).filter((p) => p.length >= 2 && isFinite(p[0]) && isFinite(p[1]));
+  if (pts.length < 3) { $('ssInfo').textContent = 'Could not read the file: expected two numeric columns (strain, stress).'; return; }
+  S.ss = { name: f.name, pts };
+  $('ssInfo').textContent = `Loaded ${f.name}: ${pts.length} points, highest stress ${Math.max(...pts.map((p) => p[1])).toFixed(0)} MPa.`;
+};
+const num = (id) => +$(id).value;
+function weibNote() { const n0 = num('wn') * num('life'); if ($('weibCyc')) $('weibCyc').textContent = `Total over ${num('life')} years: ${n0.toExponential(2).replace('e+', ' × 10^')} cycles; the largest range occurs once in these.`; }
+document.addEventListener('input', (e) => { if (['wn', 'life', 'wr'].includes(e.target.id)) weibNote(); });
+weibNote();
+function readInputs() {
+  const J = S.joint, nb = braceNames(J).length, g = groups(J);
+  const R = S.mode === 'check' ? { checkG: readCheckGeom() } : { D: [num('rD0'), num('rD1')], T: [num('rT0'), num('rT1')], L: num('rL'), d: g.map((_, i) => [num(`rd${i}_0`), num(`rd${i}_1`)]), t: g.map((_, i) => [num(`rt${i}_0`), num(`rt${i}_1`)]),
+    theta: [num('rth0'), num('rth1')], g: J === 'X' || J === 'TY' ? [0, 0] : [num('rg0'), num('rg1')], n: Math.max(500, Math.min(60000, num('nS'))) };
+  const P = [...Array(nb)].map((_, i) => num('P' + i)), Mi = [...Array(nb)].map((_, i) => num('Mi' + i)), Mo = [...Array(nb)].map((_, i) => num('Mo' + i));
+  const In = { Fy: num('Fy'), FS: num('FS'), life: num('life'), SF: num('SF'), env: $('env').value, static: { P, Mipb: Mi, Mopb: Mo, Pc: num('Pc'), Mcipb: num('Mci'), Mcopb: num('Mco') } };
+  if (S.weib) { const k = num('wr'); In.fatigue = { type: 'weibull', h: num('wh'), cyclesPerYear: num('wn'), dP: P.map((v) => k * v), dMipb: Mi.map((v) => k * v), dMopb: Mo.map((v) => k * v), ratio: k }; }
+  else In.fatigue = { type: 'table', bins: S.bins.map((b) => b.slice()), dP: P.slice(), dMipb: Mi.slice(), dMopb: Mo.slice() };
+  return { R, In };
+}
+
+// ---------------------------------------------------------------- criterion and search
+const CR = [['lightest', 'Lightest section', 'Least steel that passes every check (governing UC ≤ 0.95).'], ['balanced', 'Balanced', 'Light, preferring a governing UC of 0.75–0.90.'], ['robust', 'Most robust', 'Most margin among designs within 25% of the lightest mass.'], ['band', 'Target UC band', 'Lightest designs with governing UC inside a band you set.']];
+function renderCrit() {
+  $('critList').innerHTML = CR.map(([id, n, d]) => `<button type="button" class="crit ${id === S.crit ? 'on' : ''}" data-c="${id}"><b>${n}</b><br><span class="small mute">${d}</span></button>`).join('');
+  $('bandBox').style.display = S.crit === 'band' ? 'flex' : 'none';
+}
+$('critList').onclick = (e) => { const b = e.target.closest('.crit'); if (b) { S.crit = b.dataset.c; renderCrit(); } };
+$('openCrit').onclick = () => { if (S.mode === 'check') { runCheck(); return; } renderCrit(); $('runBox').style.display = 'none'; $('critModal').classList.add('on'); };
+$('closeCrit').onclick = () => $('critModal').classList.remove('on');
+$('runSearch').onclick = async () => {
+  if (!MODELS) { $('runTxt').textContent = 'The FE databases are still loading…'; $('runBox').style.display = ''; return; }
+  const { R, In } = readInputs();
+  R.objective = S.crit; R.band = [num('b1'), num('b2')]; R.UCmax = S.crit === 'band' ? num('b2') : 0.95;
+  $('runBox').style.display = ''; $('runSearch').disabled = true;
+  const t0 = performance.now();
+  const res = await Trishul.designSearchJointAsync(MODELS, S.joint, In, R, (p) => { $('runBar').style.width = (p * 100).toFixed(0) + '%'; $('runTxt').textContent = `Checking geometries… ${(p * 100).toFixed(0)}%`; });
+  $('runSearch').disabled = false; $('critModal').classList.remove('on');
+  S.search = { res, R, In, joint: S.joint, secs: (performance.now() - t0) / 1000 }; S.sel = 0; S.E = null;
+  renderCands(); go(2);
+};
+
+// ---------------------------------------------------------------- step 2: candidates
+const gtxt = (G) => {
+  const b = G.br;
+  if (G.type === 'X' || G.type === 'TY') return `${b[0].d} × ${b[0].t}`;
+  if (G.type === 'KT') return `${b[0].d} × ${b[0].t} / ${b[1].d} × ${b[1].t}`;
+  return `${b[0].d} × ${b[0].t} / ${b[1].d} × ${b[1].t}`;
+};
+const gapTxt = (G) => (G.type === 'X' || G.type === 'TY' ? '–' : G.type === 'OK' ? `${-G.g}` : `${G.g}`);
+const thTxt = (G) => (G.br.length === 1 || G.type === 'KT' || G.type === 'X' || G.br[0].theta === G.br[1].theta ? `${G.br[0].theta}°` : `${G.br[0].theta}° / ${G.br[1].theta}°`);
+const gapHead = (J) => (J === 'X' || J === 'TY' ? 'Gap' : J === 'OK' ? 'Overlap q (mm)' : 'Gap g (mm)');
+const gapLong = (G) => (G.type === 'X' || G.type === 'TY' ? '' : G.type === 'OK' ? ` · overlap ${-G.g} mm` : ` · gap ${G.g} mm`);
+const weldName = (J, w) => (J === 'TY' ? 'Brace' : { TC: 'Through brace – chord', LC: 'Lap brace – chord', LT: 'Lap brace – through brace', 'OUT-A': 'Brace A (outer)', 'CEN-B': 'Brace B (centre)', 'OUT-C': 'Brace C (outer)' }[w] || `Brace ${w}`);
+const sideName = (w, s) => (w === 'LT' && s === 'chord' ? 'through-brace side' : s === 'chord' ? 'chord side' : 'brace side');
+function renderCands() {
+  const { res, R, secs } = S.search;
+  $('critName').textContent = CR.find((c) => c[0] === R.objective)[1];
+  const pass = res.all.filter((e) => e.UC <= 1).length;
+  $('candInfo').textContent = `${res.sampled.toLocaleString()} geometries sampled · ${res.all.length.toLocaleString()} inside the FE database and buildable · ${pass.toLocaleString()} pass all checks · shortlist of ${res.opts.length} · ${secs.toFixed(1)} s. Click a row or a dot.`;
+  const hd = { TY: 'Brace d × t', X: 'Braces d × t', K: 'A / B d × t', OK: 'Brace 1 / 2 d × t', KT: 'A,C / B d × t' }[S.search.joint];
+  $('cTable').innerHTML = `<tr><th>#</th><th>Chord D × T (mm)</th><th>${hd} (mm)</th><th>θ</th><th>${gapHead(S.search.joint)}</th><th>Mass (kg/m)</th><th>Static IR</th><th>Fatigue UC</th><th>Life (yr)</th><th>Governs</th></tr>` +
+    (res.opts.length ? res.opts.map((o, i) => `<tr data-i="${i}" class="${i === S.sel ? 'sel' : ''}"><td>${i + 1}</td><td>${o.G.D} × ${o.G.T}</td><td>${gtxt(o.G)}</td><td>${o.G.br[0].theta}°</td><td>${gapTxt(o.G)}</td><td>${o.mass.toFixed(0)}</td><td>${f2(o.IR)}</td><td>${f2(o.fatUC)}</td><td>${o.life > 999 ? '>999' : o.life.toFixed(0)}</td><td><span class="chip" style="background:${o.governs === 'fatigue' ? 'var(--warnbg)' : 'var(--soft)'}">${o.governs}</span>${o.limits.length ? ` <span class="lim small" title="${esc(o.limits.join('; '))}">⚠ range limit</span>` : ''}</td></tr>`).join('')
+      : '<tr><td colspan="10">No geometry passed. Widen the ranges or check the loads.</td></tr>');
+  const o = res.opts[S.sel];
+  if (o && o.limits.length) $('cTable').insertAdjacentHTML('beforeend', `<tr><td colspan="10" class="note">Option ${S.sel + 1}: ${esc(o.limits.join('; '))}. The best design may lie outside the range: consider widening it.</td></tr>`);
+  drawScatter($('scatter'), res, S.sel);
+}
+$('cTable').onclick = (e) => { const r = e.target.closest('tr[data-i]'); if (r) { S.sel = +r.dataset.i; S.E = null; renderCands(); } };
+function drawScatter(svg, res, sel) {
+  const W = svg.clientWidth || 400, Hh = svg.clientHeight || 320, p = { l: 44, r: 10, t: 10, b: 30 };
+  const ms = res.all.map((e) => e.mass); if (!ms.length) { svg.innerHTML = ''; return; }
+  const x0 = Math.min(...ms), x1 = Math.max(...ms);
+  const X = (m) => p.l + (m - x0) / (x1 - x0 || 1) * (W - p.l - p.r), Y = (u) => Hh - p.b - Math.min(u, 2) / 2 * (Hh - p.t - p.b);
+  let s = `<line x1="${p.l}" y1="${Y(1)}" x2="${W - p.r}" y2="${Y(1)}" stroke="#C24E3A" stroke-dasharray="5 4"/>`;
+  [0, 0.5, 1, 1.5, 2].forEach((u) => (s += `<text x="${p.l - 6}" y="${Y(u) + 4}" font-size="11" text-anchor="end" fill="currentColor" opacity=".7">${u}</text>`));
+  const step = Math.max(1, Math.floor(res.all.length / 3000));
+  for (let i = 0; i < res.all.length; i += step) { const e = res.all[i]; s += `<circle cx="${X(e.mass).toFixed(1)}" cy="${Y(e.UC).toFixed(1)}" r="2.2" fill="${e.UC <= 1 ? '#9fb3c3' : '#e3a395'}"/>`; }
+  res.opts.forEach((o, i) => (s += `<circle data-i="${i}" cx="${X(o.mass)}" cy="${Y(o.UC)}" r="${i === sel ? 8 : 6}" fill="${i === sel ? '#F2A541' : '#0B5E8A'}" stroke="#fff" stroke-width="2" style="cursor:pointer"/>`));
+  s += `<text x="${p.l}" y="${Hh - 8}" font-size="11" fill="currentColor" opacity=".7">${x0.toFixed(0)}</text><text x="${W - p.r}" y="${Hh - 8}" font-size="11" text-anchor="end" fill="currentColor" opacity=".7">${x1.toFixed(0)} kg/m</text><text x="${(p.l + W) / 2}" y="${Hh - 8}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".7">steel mass →</text><text x="4" y="12" font-size="11" fill="currentColor" opacity=".7">UC</text>`;
+  svg.innerHTML = s;
+}
+$('scatter').onclick = (e) => { const c = e.target.closest('[data-i]'); if (c) { S.sel = +c.dataset.i; S.E = null; renderCands(); } };
+$('goResults').onclick = () => { if (!S.search || !S.search.res.opts.length) return; computeResult(); go(3); };
+
+// ---------------------------------------------------------------- step 3: results
+function computeResult() {
+  const o = S.search.res.opts[S.sel];
+  S.E = Trishul.evaluateJoint(MODELS, o.G, S.search.In, { allSd: true });
+  S.E.limits = o.limits; S.E.no = S.sel + 1;
+  renderResults();
+}
+const section = (d, t) => ({ A: Math.PI / 4 * (d * d - (d - 2 * t) ** 2), Z: Math.PI / 32 * (d ** 4 - (d - 2 * t) ** 4) / d });
+const fatMax = (p, In) => (In.fatigue.type === 'table' ? Math.max(...In.fatigue.bins.map((b) => b[0])) * p.S : p.S);
+function staticHS(E) {        // hot-spot stress from the static loads, per location (same influence form as fatigue)
+  const st = E.G.br.map((b, k) => { const s = section(b.d, b.t), L = S.search.In.static; return [Math.abs(L.P[k]) * 1e3 / s.A, Math.abs(L.Mipb[k]) * 1e6 / s.Z, Math.abs(L.Mopb[k]) * 1e6 / s.Z]; });
+  return E.fatigue.points.map((p) => ({ ...p, Sst: p.coef.reduce((a, row, k) => a + row.reduce((b, c, j) => b + c * st[k][j], 0), 0) }));
+}
+const TABS = [['sum', 'Summary'], ['3d', '3D view'], ['scf', 'SCFs'], ['hss', 'Hot-spot stress'], ['stat', 'Static check'], ['fat', 'Fatigue'], ['mat', 'Material'], ['space', 'Search space']];
+function renderResults() {
+  const E = S.E, G = E.G, P = E.P;
+  $('resDesc').textContent = `${JT[G.type].name} joint, ${E.check ? 'checked geometry' : `option ${E.no}`}: chord ${G.D} × ${G.T} mm · ${G.br.length === 1 ? 'brace' : 'braces'} ${gtxt(G)} mm · θ ${thTxt(G)}${gapLong(G)} · L ${G.L} m`;
+  const gov = E.governs === 'fatigue' ? E.fatigue.points[E.fatigue.governing] : null;
+  const govB = E.static.br.reduce((a, b, i) => (b.IR > E.static.br[a].IR ? i : a), 0);
+  $('kpis').innerHTML = `<div class="kpi"><div>Static IR (API 4.3)</div><div>${f2(E.static.IR)}</div></div><div class="kpi"><div>Fatigue UC (API 5)</div><div>${f2(E.fatigue.UC)}</div></div><div class="kpi"><div>Fatigue life (SF ${S.search.In.SF} included in UC)</div><div>${E.fatigue.life > 9999 ? '>9999' : E.fatigue.life.toFixed(0)} yr</div></div><div class="kpi" style="background:var(--warnbg)"><div style="color:var(--warn)">Governs</div><div style="font-size:16px;color:var(--warn)">${E.governs === 'fatigue' ? `Fatigue · ${esc(weldName(G.type, gov.weld))}, ${sideName(gov.weld, gov.side)}, ${gov.loc}` : E.governs === 'member' ? `Member stress · ${E.member.brace >= E.member.chord ? 'brace' : 'chord'}` : `Static · brace ${braceNames(G.type)[govB]}`}</div></div>`;
+  $('tabs').innerHTML = TABS.filter(([id]) => !(E.check && id === 'space')).map(([id, n]) => `<button role="tab" type="button" data-t="${id}" class="${id === S.tab ? 'on' : ''}">${n}</button>`).join('');
+  renderTab();
+}
+$('tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { S.tab = b.dataset.t; renderResults(); } };
+let threeP = null;
+const loadScript = (src) => new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => rej(new Error(src)); document.head.appendChild(el); });
+const loadThree = () => (threeP = threeP || loadScript('three.min.js').then(() => loadScript('OrbitControls.js')));
+function renderTab() {
+  const E = S.E, G = E.G, P = E.P, B = $('tabBody'), names = braceNames(G.type);
+  if ($('v3d') && $('v3d').__dispose) $('v3d').__dispose();
+  if (S.tab === '3d') {
+    const ucs = [0, 0.5, 1].map((u) => `<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:12px;height:12px;border-radius:50%;background:#${Trishul3D.ucColour(u).toString(16).padStart(6, '0')}"></span>${u === 0 ? 'low' : u === 1 ? 'UC 1' : '0.5'}</span>`).join('');
+    const gp = E.fatigue.points[E.fatigue.governing];
+    B.innerHTML = `<div class="card"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <div><h3 style="font-size:15px">Joint in 3D, to scale</h3><p class="small mute" style="margin:2px 0 0">Drag to rotate, scroll or pinch to zoom, right-drag to pan. ${G.type === 'OK' || G.type === 'KT' ? 'The models for this joint give the largest SCF anywhere along each weld, so each weld line (chord side and brace side) is coloured by its fatigue UC' : 'Spheres are the hot spots, coloured by fatigue UC'}; hover one for its values. Outlined: governing (${esc(weldName(G.type, gp.weld))}, ${sideName(gp.weld, gp.side)}, ${gp.loc}, UC ${f2(gp.UC)}).</p></div>
+      <div style="display:flex;gap:8px;align-items:center"><span class="small" style="display:flex;gap:10px">${ucs}</span><button type="button" id="v3ghost">See-through chord</button><button type="button" id="v3reset">Reset view</button></div></div>
+      <div id="v3d" style="min-height:420px;background:var(--soft);border-radius:12px"><p class="small mute" style="padding:16px">Loading the 3D view…</p></div>
+      <p class="small mute" style="margin:8px 0 0">Chord shown over a short length around the joint (the analysis uses L = ${G.L} m). Weld lines are the brace–chord intersections of the outer surfaces.${G.type === 'OK' ? ' Overlapped K: braces drawn whole (the lap brace is not trimmed at the through brace); lap-on-through-brace (LT) hot spots are listed on the Fatigue tab.' : ''} Chord-side marks sit just off the weld on the chord, brace-side marks on the brace.</p></div>`;
+    let ghost = false;
+    const draw = () => Trishul3D.view3D($('v3d'), E, { ghost, name: (p) => `${esc(weldName(G.type, p.weld))} · ${sideName(p.weld, p.side)} · ${p.loc}` });
+    loadThree().then(() => { if (S.tab === '3d' && $('v3d')) draw(); }).catch(() => { $('v3d').innerHTML = '<p class="note" style="margin:12px">The 3D library could not be loaded.</p>'; });
+    $('v3reset').onclick = () => $('v3d').__reset && $('v3d').__reset();
+    $('v3ghost').onclick = () => { if (!window.THREE) return; ghost = !ghost; $('v3ghost').classList.toggle('on', ghost); draw(); };
+  } else if (S.tab === 'sum') {
+    const pr = G.br.map((b, i) => `<tr><td>${names[i]}</td><td>${b.d} × ${b.t}</td><td>${b.theta}°</td><td>${f2(P.beta[i])}</td><td>${f2(P.tau[i])}</td><td>${f2(P.dt[i], 1)}</td><td>${f2(E.static.br[i].IR)}</td></tr>`).join('');
+    B.innerHTML = `<div class="row"><div class="card" style="flex:2 1 480px"><table><tr><th>Brace</th><th>d × t (mm)</th><th>θ</th><th>β</th><th>τ</th><th>d/t</th><th>Static IR</th></tr>${pr}</table>
+      <p style="margin:12px 0 0">γ = ${f2(P.gamma, 1)} · α = ${f2(P.alpha, 1)}${G.type === 'X' || G.type === 'TY' ? '' : G.type === 'OK' ? ` · overlap q = ${-G.g} mm (${f2(P.ovf * 100, 0)}% of lap footprint) · through brace ${names[P.through]}` : ` · ζ = g/D = ${f2(P.zeta)}`} · steel ${E.mass.toFixed(0)} kg/m (chord + braces, per metre)</p>
+      ${E.soft && E.soft.length ? `<p class="note">Checked outside the database limits: ${esc(E.soft.join('; '))}. Results extrapolate the FE models; treat them with care.</p>` : ''}
+      ${E.limits && E.limits.length ? `<p class="note">${esc(E.limits.join('; '))}. The best design may lie outside the search range.</p>` : ''}
+      ${E.warnings.length ? `<p class="note">${esc(E.warnings.join('; '))}</p>` : (E.soft && E.soft.length) ? '' : '<p class="small" style="color:var(--good)">Inside the FE database range for every parameter.</p>'}</div>
+      <div class="card" style="flex:1 1 300px"><h3 style="font-size:15px;margin-bottom:8px">Joint to scale</h3>${scaleSketch(G)}</div></div>`;
+  } else if (S.tab === 'scf') {
+    const J = G.type, bname = (k) => (J === 'OK' ? `brace ${names[k]}${k === P.through ? ' (through)' : ' (lap)'}` : `brace ${names[k]}`);
+    const basisTxt = (h) => (h.basis === 'upper95' ? `<span class="chip" style="background:var(--warnbg);color:var(--warn)" title="Model cross-validation error ${f2(h.cv, 0)}% is above 25%">FE upper 95%</span>`
+      : h.basis === 'min' ? 'API minimum 1.5' : h.basis === 'envelope' ? 'largest of the rows above' : h.basis === 'copy' ? 'same as saddle row' : 'FE mean');
+    const own = E.H.filter((h) => h.src === h.wb && !isNaN(h.ref));
+    const rows = own.map((h) => `<tr><td>${esc(weldName(J, h.weld))}</td><td>${sideName(h.weld, h.side)}</td><td>${h.loc}</td><td>${h.load}</td><td>${f2(h.ref)}</td><td class="mute">${f2(h.lo95)}</td><td>${f2(h.fe)}</td><td class="mute">${f2(h.hi95)}</td><td>${f2((h.fe / h.ref - 1) * 100, 0)}%</td><td><b>${f2(h.scf)}</b></td><td>${basisTxt(h)}</td></tr>`).join('');
+    const carry = E.H.filter((h) => h.src !== h.wb).map((h) => `<tr><td>${esc(weldName(J, h.weld))}</td><td>${sideName(h.weld, h.side)}</td><td>${h.loc}</td><td>${h.load} on ${bname(h.src)}</td><td class="mute">${isNaN(h.lo95) ? '–' : f2(h.lo95)}</td><td>${f2(Math.abs(h.fe))}</td><td class="mute">${isNaN(h.hi95) ? '–' : f2(h.hi95)}</td><td><b>${f2(h.scf)}</b></td><td>${basisTxt(h)}</td></tr>`).join('');
+    const nUp = own.filter((h) => h.basis === 'upper95').length + E.H.filter((h) => h.src !== h.wb && h.basis === 'upper95').length;
+    B.innerHTML = `<div class="card" style="margin-bottom:14px"><h3 style="font-size:15px;margin-bottom:4px">1 · SCFs from each brace's own load</h3>
+      <p class="small mute" style="margin:0 0 10px">The stress at a hot spot on a brace's weld caused by the load on that same brace. The T/Y Efthymiou value (API C5.3.2) is the starting point; the FE-corrected value is that times the GP correction learnt from the ANSYS models, shown with its 95% band (lower – mean – upper).</p>
+      <div class="scroll"><table><tr><th>Brace / weld</th><th>Side</th><th>Hot spot</th><th>Load</th><th>T/Y Efthymiou</th><th>FE lower 95%</th><th>FE mean</th><th>FE upper 95%</th><th>FE vs Efthymiou</th><th>Design SCF</th><th>Design basis</th></tr>${rows}</table></div></div>
+      ${carry ? `<div class="card" style="margin-bottom:14px"><h3 style="font-size:15px;margin-bottom:4px">2 · Carry-over SCFs from a neighbouring brace's load</h3>
+      <p class="small mute" style="margin:0 0 10px">The stress at a hot spot on one brace's weld caused by a load on the <i>other</i> brace (read a row as: hot spot on brace A's weld, chord side, crown heel, due to axial load on brace B). A T/Y joint has no neighbouring brace, so Efthymiou's T/Y equations have nothing to compare with; these SCFs come straight from the FE models. They are added to the own-load stresses at each hot spot (influence method).</p>
+      <div class="scroll"><table><tr><th>Hot spot on</th><th>Side</th><th>Hot spot</th><th>Caused by</th><th>FE lower 95%</th><th>FE mean</th><th>FE upper 95%</th><th>Design SCF</th><th>Design basis</th></tr>${carry}</table></div></div>` : ''}
+      ${J === 'TY' ? `<div class="card small"><b>How the design SCF is chosen (T/Y).</b> Design SCF = Efthymiou × GP correction (the FE mean), at least 1.5 (API 5.3.2), the same rule as the v3.5 MATLAB app, which uses no upper-bound rule for T/Y. The 95% band is shown for information. For fatigue the twelve SCFs are combined at 8 points around the intersection (0°, 45°, … 315°).</div>` : `<div class="card small"><b>How the design SCF is chosen.</b> It is always the FE-corrected model, never Efthymiou alone: the GP mean where the model is reliable, and the <b>upper end of its 95% band</b> where its cross-validation error (from the database, tested on models it was not trained on) is above 25% — ${nUp} entr${nUp === 1 ? 'y' : 'ies'} here. A weak model is not trusted at its mean, so the design takes its conservative end; the wide bands on those rows show why. For the brace's own load the design SCF is at least 1.5 (API 5.3.2). The FE "max" rows are the largest value anywhere along the weld, from their own model; a nearby location can exceed the max row only when its design value is the upper 95% bound.</div>`}`;
+  } else if (S.tab === 'hss') {
+    const In = S.search.In, pts = staticHS(E).map((p) => ({ ...p, Sf: fatMax(p, In) })), mx = Math.max(...pts.map((p) => Math.max(p.Sst, p.Sf)), In.Fy);
+    const cS = '#4A9FD8', cF = '#F2A541', cY = '#E0705C';
+    const fatWords = In.fatigue.type === 'table' ? `largest block range (${Math.max(...In.fatigue.bins.map((b) => b[0]))} × static loads)` : `largest fatigue range in the design life (${In.fatigue.ratio} × static loads, Weibull)`;
+    B.innerHTML = `<div class="card"><h3 style="font-size:15px;margin-bottom:4px">Hot-spot stress at every location</h3><p class="small mute" style="margin:0 0 10px"><b style="color:${cS}">Static peak stress</b> from the static loads, and <b style="color:${cF}">${fatWords}</b>, each = Σ |SCF| × nominal brace stress. <b style="color:${cY}">Dashed line: Fy = ${In.Fy} MPa.</b></p>
+      ${pts.map((p) => `<div class="hbar"><span>${esc(weldName(G.type, p.weld))} · ${sideName(p.weld, p.side)} · ${p.loc}</span><div class="t"><div style="width:${(p.Sst / mx * 100).toFixed(1)}%;background:${cS}"></div><div style="position:absolute;top:0;left:${(In.Fy / mx * 100).toFixed(1)}%;height:12px;border-left:2px dashed ${cY}"></div></div><b style="color:${cS}">${p.Sst.toFixed(0)} MPa</b></div><div class="hbar" style="margin-bottom:8px"><span></span><div class="t"><div style="width:${(p.Sf / mx * 100).toFixed(1)}%;background:${cF}"></div></div><b style="color:${cF}">${p.Sf.toFixed(0)} MPa</b></div>`).join('')}
+      <p class="small mute">Peak elastic stresses at the weld toe, all loads added in absolute value. Static values above Fy mean local yielding at the toe, which the API 4.3 capacity already allows for (see the Static check tab). The fatigue damage on the Fatigue tab uses the whole range distribution, of which the orange bar is the top end. The models give SCFs at the hot-spot locations and the largest value along each weld, so stresses are shown per location.</p></div>`;
+  } else if (S.tab === 'stat') {
+    B.innerHTML = `<div class="card scroll" style="padding:0"><table><tr><th>Brace</th><th>Load share K / X / Y</th><th>Pa (kN)</th><th>Ma IPB (kN·m)</th><th>Ma OPB (kN·m)</th><th>|P|/Pa</th><th>(M/Ma)² IPB</th><th>|M|/Ma OPB</th><th>IR (eq. 4.3-5)</th></tr>${E.static.br.map((b, i) => `<tr><td>${names[i]}</td><td>${b.frac.map((v) => (v * 100).toFixed(0) + '%').join(' / ')}</td><td>${b.Pa.toFixed(0)}</td><td>${b.MaIpb.toFixed(0)}</td><td>${b.MaOpb.toFixed(0)}</td><td>${f2(b.termAx)}</td><td>${f2(b.termIpb)}</td><td>${f2(b.termOpb)}</td><td><b>${f2(b.IR)}</b></td></tr>`).join('')}</table>
+      <p class="small mute" style="padding:0 12px">API RP 2A-WSD Sec. 4.3, FS = ${S.search.In.FS}. ${G.type === 'TY' ? 'T/Y joint (Table 4.3-1)' : 'Classification by load path (Sec. 4.2.4), Pa = weighted mix of K, X and Y capacities'}. Qf from the chord loads (A = ${f2(E.static.A)}).</p></div>
+      ${E.member ? `<div class="card" style="margin-top:14px"><h3 style="font-size:15px;margin-bottom:6px">Member stress at the joint (API Eq. 3.3.1-2)</h3><table><tr><th>Member</th><th>Fb (MPa, Sec. 3.2.3)</th><th>fa/0.6Fy + fb/Fb</th></tr><tr><td>Brace</td><td>${E.member.FbBrace.toFixed(0)}</td><td><b>${f2(E.member.brace)}</b></td></tr><tr><td>Chord</td><td>${E.member.FbChord.toFixed(0)}</td><td><b>${f2(E.member.chord)}</b></td></tr></table><p class="small mute">As in the v3.5 MATLAB app. Column buckling (Eq. 3.3.1-1) needs member lengths and is outside this tool.</p></div>` : ''}`;
+  } else if (S.tab === 'fat') {
+    const F = E.fatigue, tb = S.search.In.fatigue.type === 'table';
+    const cols = ['#0B5E8A', '#5A9BC4', '#9FC4DC', '#F2A541', '#C26B12', '#7A5A12'];
+    let pie = '';
+    if (tb) { let a0 = -Math.PI / 2; pie = '<svg viewBox="0 0 140 140" style="width:150px" role="img" aria-label="Damage share per block">' + F.blockDamage.map((v, i) => { const a1 = a0 + v * 2 * Math.PI, l = v > 0.5 ? 1 : 0; const pth = v >= 0.9999 ? '<circle cx="70" cy="70" r="60" fill="' + cols[i % 6] + '"/>' : `<path d="M70 70 L${70 + 60 * Math.cos(a0)} ${70 + 60 * Math.sin(a0)} A60 60 0 ${l} 1 ${70 + 60 * Math.cos(a1)} ${70 + 60 * Math.sin(a1)} Z" fill="${cols[i % 6]}"/>`; a0 = a1; return pth; }).join('') + '</svg>'; }
+    const pts = F.points.map((p, i) => ({ ...p, i })).sort((a, b) => b.UC - a.UC);
+    B.innerHTML = `<div class="row"><div class="card" style="flex:1 1 380px"><h3 style="font-size:15px">Life against required life</h3>
+      <div class="bar" style="height:14px;margin:10px 0 4px"><div style="width:${Math.min(100, F.life / (S.search.In.life * S.search.In.SF) * 50).toFixed(1)}%;background:${F.UC > 1 ? '#C24E3A' : F.UC > 0.8 ? '#F2A541' : '#2E8B57'}"></div></div>
+      <div class="small mute">Life ${F.life.toFixed(0)} yr against required ${S.search.In.life * S.search.In.SF} yr (${S.search.In.life} × SF ${S.search.In.SF}); bar mid-point = required life.</div>
+      ${tb ? `<h3 style="font-size:15px;margin-top:14px">Damage by load block (governing location)</h3><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${pie}<table style="flex:1">${S.search.In.fatigue.bins.map((b, i) => `<tr><td><span style="color:${cols[i % 6]}">●</span> block ${i + 1}: ${b[0]} × static, ${(+b[1]).toExponential(1)}/yr</td><td>${(F.blockDamage[i] * 100).toFixed(1)}%</td></tr>`).join('')}</table></div>` : `<p class="small mute" style="margin-top:12px">Weibull long-term loading (h = ${S.search.In.fatigue.h}): damage from the closed-form Weibull integral on the bilinear WJ curve. Switch to a stress-range table to see damage per block.</p>`}</div>
+      <div class="card scroll" style="flex:2 1 480px;padding:0"><table><tr><th>Brace / weld</th><th>Side</th><th>Location</th><th>Largest range (MPa)</th><th>t (mm)</th><th>Damage</th><th>Life (yr)</th><th>UC</th></tr>${pts.map((p) => `<tr ${p.i === F.governing ? 'style="background:var(--warnbg)"' : ''}><td>${esc(weldName(G.type, p.weld))}</td><td>${sideName(p.weld, p.side)}</td><td>${p.loc}</td><td>${fatMax(p, S.search.In).toFixed(1)}</td><td>${p.thk}</td><td>${p.damage.toExponential(2)}</td><td>${p.life > 9999 ? '>9999' : p.life.toFixed(0)}</td><td><b>${f2(p.UC)}</b></td></tr>`).join('')}</table></div></div>`;
+  } else if (S.tab === 'mat') {
+    const pts = staticHS(E), Fy = S.search.In.Fy;
+    const curve = S.ss ? S.ss.pts : [[0, 0], [Fy / 210000, Fy], [0.05, Fy]];
+    const sx = Math.max(...curve.map((p) => p[0])), sy = Math.max(...curve.map((p) => p[1]), ...pts.map((p) => p.Sst)) * 1.1;
+    const X = (e) => 40 + e / sx * 400, Y = (s) => 210 - s / sy * 190;
+    const hs = pts.slice().sort((a, b) => b.Sst - a.Sst).slice(0, 3);
+    const ex = (s) => { for (let i = 1; i < curve.length; i++) if (curve[i][1] >= s) { const [a, b] = [curve[i - 1], curve[i]]; return a[0] + (s - a[1]) / (b[1] - a[1] || 1) * (b[0] - a[0]); } return sx; };
+    B.innerHTML = `<div class="card row" style="align-items:center"><svg viewBox="0 0 460 240" style="flex:2 1 420px;max-width:640px" role="img" aria-label="Stress-strain curve with hot-spot stresses"><line x1="40" y1="10" x2="40" y2="210" stroke="currentColor" opacity=".4"/><line x1="40" y1="210" x2="450" y2="210" stroke="currentColor" opacity=".4"/>
+      <polyline fill="none" stroke="#0B5E8A" stroke-width="3" points="${curve.map((p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/>
+      <line x1="40" y1="${Y(Fy)}" x2="450" y2="${Y(Fy)}" stroke="#C24E3A" stroke-dasharray="5 4"/><text x="446" y="${Y(Fy) - 5}" font-size="11" text-anchor="end" fill="#C24E3A">Fy = ${Fy} MPa</text>
+      ${hs.map((p, i) => `<circle cx="${X(ex(p.Sst))}" cy="${Y(p.Sst)}" r="${6 - i}" fill="${i ? '#F2A541' : '#C24E3A'}"/>`).join('')}
+      <text x="46" y="232" font-size="11" fill="currentColor" opacity=".7">strain →</text></svg>
+      <div style="flex:1 1 220px;font-size:14px;line-height:1.7">${S.ss ? `Curve: ${esc(S.ss.name)}` : 'Curve: elastic–perfectly plastic (no file loaded)'}<br>Highest static hot-spot stress <b>${hs[0].Sst.toFixed(0)} MPa</b> (${(hs[0].Sst / Fy * 100).toFixed(0)}% of Fy) at ${esc(hs[0].weld)} ${hs[0].side} ${hs[0].loc}<br>${hs[0].Sst < Fy ? 'All hot spots in the elastic zone.' : 'Peak elastic hot-spot stress above Fy: local yielding at the weld toe (allowed for in the API 4.3 static capacity).'}</div></div>`;
+  } else if (S.tab === 'space') {
+    B.innerHTML = `<div class="card"><svg class="plot" id="scatter2" style="height:380px" role="img" aria-label="Search space"></svg></div>`;
+    drawScatter($('scatter2'), S.search.res, S.sel);
+  }
+}
+function scaleSketch(G) {
+  const W = 320, s = 240 / (G.D * 3.2), cy = 150, ch = G.D * s;
+  let x = 160, out = `<rect x="20" y="${cy}" width="280" height="${ch}" fill="#DCE5EC" stroke="#5B7489"/>`;
+  const br = (xb, th, d, side, col) => { const len = 120, a = th * Math.PI / 180, w = d * s / Math.sin(a); const y0 = side > 0 ? cy : cy + ch; const dx = Math.cos(a) * len, dy = -Math.sin(a) * len * side;
+    return `<polygon points="${xb - w / 2},${y0} ${xb + w / 2},${y0} ${xb + w / 2 + dx},${y0 + dy} ${xb - w / 2 + dx},${y0 + dy}" fill="${col}" opacity=".7"/>`; };
+  const P = Trishul.jointParams(G);
+  if (G.type === 'TY') out += br(160, 180 - G.br[0].theta, G.br[0].d, 1, '#0B5E8A');
+  else if (G.type === 'X') out += br(160, 180 - G.br[0].theta, G.br[0].d, 1, '#0B5E8A') + br(160, 180 - G.br[0].theta, G.br[0].d, -1, '#0B5E8A');
+  else if (G.type === 'KT') { const f = (b) => b.d / Math.sin(b.theta * Math.PI / 180) * s, wc = G.br[1].d * s, g = G.g * s;
+    out += br(160, 90, G.br[1].d, 1, '#2E7D6B') + br(160 - wc / 2 - g - f(G.br[0]) / 2, 180 - G.br[0].theta, G.br[0].d, 1, '#0B5E8A') + br(160 + wc / 2 + g + f(G.br[2]) / 2, G.br[2].theta, G.br[2].d, 1, '#0B5E8A'); }
+  else { const f = (b) => b.d / Math.sin(b.theta * Math.PI / 180) * s, g = G.g * s;
+    out += br(160 - g / 2 - f(G.br[0]) / 2, 180 - G.br[0].theta, G.br[0].d, 1, '#0B5E8A') + br(160 + g / 2 + f(G.br[1]) / 2, G.br[1].theta, G.br[1].d, 1, '#2E7D6B'); }
+  return `<svg viewBox="0 0 ${W} 240" style="width:100%;max-height:260px;background:var(--soft);border-radius:10px" role="img" aria-label="Joint drawn to scale">${out}<text x="24" y="232" font-size="11" fill="currentColor" opacity=".7">chord ${G.D} × ${G.T} mm (to scale)</text></svg>`;
+}
+$('goReport').onclick = () => { addToReport(); go(4); };
+
+// ---------------------------------------------------------------- step 4: report and project files
+const SECS = [['inp', 'Inputs, loads and assumptions', 1], ['geo', 'Geometry and parameters', 1], ['scf', 'SCFs: Efthymiou and FE-corrected', 1], ['hss', 'Hot-spot stresses', 1], ['stat', 'Static strength check (API 4.3)', 1], ['fat', 'Fatigue check (API 5)', 1], ['cand', 'Candidate list', 0]];
+$('secList').innerHTML = SECS.map(([id, n, on]) => `<label style="display:flex;gap:8px"><input type="checkbox" id="sec_${id}" ${on ? 'checked' : ''} style="width:auto">${n}</label>`).join('');
+function syncReport() {             // every shortlisted geometry of the current search is listed, ready to tick
+  if (!S.search) return;
+  const cands = S.search.res.opts.map((o) => ({ G: o.G, UC: o.UC, mass: o.mass, governs: o.governs }));
+  S.search.res.opts.forEach((o, i) => {
+    const key = JSON.stringify([o.G, S.search.In]);
+    if (!S.report.some((r) => r.key === key)) S.report.push({ key, G: o.G, In: S.search.In, no: i + 1, joint: S.search.joint, use: !!S.search.check, check: !!S.search.check, cands: S.search.check ? null : cands });
+  });
+}
+function addToReport() {
+  if (!S.E) return;
+  syncReport();
+  const r = S.report.find((x) => x.key === JSON.stringify([S.E.G, S.search.In]));
+  if (r) r.use = true;
+}
+function renderReport() {
+  syncReport();
+  $('repTable').innerHTML = '<tr><th>Use</th><th>Joint · option</th><th>Chord D × T (mm)</th><th>Braces d × t (mm)</th><th>θ</th><th>Gap g / overlap q (mm)</th><th>Static IR</th><th>Fatigue UC</th><th>Life</th></tr>' +
+    (S.report.length ? S.report.map((r, i) => { const E = r.E || Trishul.evaluateJoint(MODELS, r.G, r.In, { allSd: true }); r.E = E; return `<tr><td><input type="checkbox" data-u="${i}" ${r.use ? 'checked' : ''} style="width:auto" aria-label="Use in report"></td><td>${JT[r.joint].name} · ${r.check ? 'checked geometry' : `option ${r.no}`}</td><td>${r.G.D} × ${r.G.T}</td><td>${gtxt(r.G)}</td><td>${thTxt(r.G)}</td><td>${r.G.type === 'OK' ? `${-r.G.g} (overlap)` : r.G.type === 'X' || r.G.type === 'TY' ? '–' : r.G.g}</td><td>${f2(E.static.IR)}</td><td>${f2(E.fatigue.UC)}</td><td>${E.fatigue.life.toFixed(0)} yr</td></tr>`; }).join('') : '<tr><td colspan="9">Run a search or check a geometry first: the joints appear here to tick.</td></tr>');
+  $('repPreview').innerHTML = S.report.filter((r) => r.use).map((r) => reportHTML(r, true)).join('<hr>') || '<p class="mute">Nothing ticked.</p>';
+}
+$('repTable').onchange = (e) => { const c = e.target.closest('[data-u]'); if (c) { S.report[+c.dataset.u].use = c.checked; renderReport(); } };
+$('secList').onchange = () => renderReport();
+function reportHTML(r, inline) {
+  const E = r.E, G = E.G, P = E.P, In = r.In, nm = braceNames(G.type), on = (id) => $('sec_' + id).checked;
+  const tb = (h, rows) => `<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;font-size:12px;margin:6px 0 12px"><tr>${h.map((x) => `<th>${x}</th>`).join('')}</tr>${rows.map((rw) => `<tr>${rw.map((x) => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+  let h = `<h2 style="font-size:20px">TRISHUL calculation — ${JT[G.type].name} joint, ${r.check ? 'checked geometry' : `option ${r.no}`}</h2><p style="font-size:12px">API RP 2A-WSD 21st ed. with Errata and Supplements 1–2 · SCFs: Efthymiou (C5.3.2) with Gaussian-process correction from ANSYS FE results (${MODELS[G.type].n_joints} FE models) · prepared with TRISHUL</p>`;
+  if (on('inp')) h += `<h3 style="font-size:15px">1. Inputs and assumptions</h3>${tb(['Brace', 'Axial (kN)', 'IPB (kN·m)', 'OPB (kN·m)'], nm.map((n, i) => [n, In.static.P[i], In.static.Mipb[i], In.static.Mopb[i]]))}<p style="font-size:12px">Chord: P = ${In.static.Pc} kN, M in-plane = ${In.static.Mcipb} kN·m, M out-of-plane = ${In.static.Mcopb} kN·m. Fy = ${In.Fy} MPa, FS = ${In.FS}. Fatigue: ${In.fatigue.type === 'weibull' ? `Weibull h = ${In.fatigue.h}, ${In.fatigue.cyclesPerYear} cycles/yr, largest range = ${In.fatigue.ratio} × static` : `block table (${In.fatigue.bins.map((b) => `${b[0]}×static: ${b[1]}/yr`).join('; ')})`}; design life ${In.life} yr, SF ${In.SF}, ${In.env === 'cp' ? 'seawater with CP' : 'air'}, WJ curve, thickness exponent 0.25.</p>`;
+  if (on('geo')) h += `<h3 style="font-size:15px">2. Geometry</h3>${tb(['Member', 'D or d (mm)', 'T or t (mm)', 'θ', 'β', 'τ'], [['Chord', G.D, G.T, '–', '–', '–'], ...G.br.map((b, i) => [`Brace ${nm[i]}`, b.d, b.t, b.theta + '°', f2(P.beta[i]), f2(P.tau[i])])])}<p style="font-size:12px">γ = ${f2(P.gamma, 1)}, α = ${f2(P.alpha, 1)}, ${G.type === 'X' ? '' : G.type === 'OK' ? `overlap q = ${-G.g} mm` : `gap g = ${G.g} mm (ζ = ${f2(P.zeta)})`}, L = ${G.L} m. ${E.warnings.length ? 'Warnings: ' + esc(E.warnings.join('; ')) : 'All parameters inside the FE database range.'}</p>`;
+  if (on('scf')) h += `<h3 style="font-size:15px">3. SCFs (own brace load)</h3>${tb(['Brace / weld', 'Side', 'Location', 'Load', 'Efthymiou T/Y', 'FE lower 95%', 'FE mean', 'FE upper 95%', 'Design'], E.H.filter((x) => x.src === x.wb && !isNaN(x.ref)).map((x) => [esc(weldName(E.G.type, x.weld)), sideName(x.weld, x.side), x.loc, x.load, f2(x.ref), f2(x.lo95), f2(x.fe), f2(x.hi95), f2(x.scf) + (x.basis === 'upper95' ? '*' : x.basis === 'min' ? '†' : '')]))}<p style="font-size:12px">* FE upper 95% bound used (model cross-validation error above 25%). † API minimum SCF 1.5. Otherwise the FE mean.</p>`;
+  if (on('hss')) h += `<h3 style="font-size:15px">4. Hot-spot stresses</h3>${tb(['Brace / weld', 'Side', 'Location', 'Static peak (MPa)', 'Largest fatigue range (MPa)'], staticHSfor(E, In).map((p) => [esc(weldName(E.G.type, p.weld)), sideName(p.weld, p.side), p.loc, p.Sst.toFixed(0), fatMax(p, In).toFixed(1)]))}`;
+  if (on('stat')) h += `<h3 style="font-size:15px">5. Static strength (API 4.3)</h3>${tb(['Brace', 'K/X/Y share', 'Pa (kN)', 'Ma IPB', 'Ma OPB', 'IR'], E.static.br.map((b, i) => [nm[i], b.frac.map((v) => (v * 100).toFixed(0) + '%').join('/'), b.Pa.toFixed(0), b.MaIpb.toFixed(0), b.MaOpb.toFixed(0), f2(b.IR)]))}`;
+  if (on('fat')) { const F = E.fatigue, g = F.points[F.governing]; h += `<h3 style="font-size:15px">6. Fatigue (API 5)</h3><p style="font-size:12px">Governing: ${esc(weldName(E.G.type, g.weld))}, ${sideName(g.weld, g.side)}, ${g.loc}, largest hot-spot range ${fatMax(g, In).toFixed(1)} MPa, t = ${g.thk} mm. Damage ${g.damage.toExponential(2)}, life ${F.life.toFixed(0)} yr, UC = SF × D = ${f2(F.UC)}.</p>`; }
+  h += `<p style="font-size:13px"><b>Result: static IR ${f2(E.static.IR)}, fatigue UC ${f2(E.fatigue.UC)} — governs ${E.governs}; ${E.UC <= 1 ? 'PASS' : 'FAIL'}.</b></p>`;
+  if (on('cand') && r.cands) h += `<h3 style="font-size:15px">Candidate list</h3>${tb(['#', 'Chord', 'Braces', 'θ', 'UC', 'Governs', 'kg/m'], r.cands.map((c, i) => [i + 1, `${c.G.D}×${c.G.T}`, gtxt(c.G), c.G.br[0].theta + '°', f2(c.UC), c.governs, c.mass.toFixed(0)]))}`;
+  return h;
+}
+function staticHSfor(E, In) {
+  const st = E.G.br.map((b, k) => { const s = section(b.d, b.t), L = In.static; return [Math.abs(L.P[k]) * 1e3 / s.A, Math.abs(L.Mipb[k]) * 1e6 / s.Z, Math.abs(L.Mopb[k]) * 1e6 / s.Z]; });
+  return E.fatigue.points.map((p) => ({ ...p, Sst: p.coef.reduce((a, row, k) => a + row.reduce((b, c, j) => b + c * st[k][j], 0), 0) }));
+}
+let DL = null;
+(async () => { try { DL = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { DL = null; } })();
+async function save(filename, data, label) {
+  if (!DL) {                         // ordinary browser download (GitHub Pages, local copy)
+    try { const url = URL.createObjectURL(new Blob([data], { type: filename.endsWith('.json') ? 'application/json' : 'text/html' })); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); $('dlInfo').textContent = `${label} downloaded as ${filename}.`; }
+    catch (e) { $('dlInfo').textContent = `${label} could not be downloaded in this browser.`; }
+    return;
+  }
+  try { await DL.save({ filename, data }); $('dlInfo').textContent = `${label} offered as ${filename}.`; } catch (e) { $('dlInfo').textContent = `${label} was not saved.`; }
+}
+const wrap = (body) => `<!DOCTYPE html><html><head><meta charset="utf-8"><title>TRISHUL report</title></head><body style="font-family:Arial,sans-serif;max-width:900px;margin:20px auto;padding:0 16px">${body}<p style="font-size:11px;color:#666">Print this page to PDF from your browser.</p></body></html>`;
+$('mkReport').onclick = async () => {
+  const use = S.report.filter((r) => r.use); if (!use.length) { $('dlInfo').textContent = 'Tick at least one geometry.'; return; }
+  const sep = document.querySelector('input[name=pack]:checked').value === 'separate';
+  if (sep) for (const [i, r] of use.entries()) await save(`trishul_${r.joint}_option${r.no}.html`, wrap(reportHTML(r)), `Report ${i + 1}`);
+  else await save('trishul_report.html', wrap(use.map((r) => reportHTML(r)).join('<hr style="page-break-after:always">')), 'Report');
+};
+$('saveProj').onclick = () => save('trishul_project.json', JSON.stringify({ app: 'TRISHUL', v: 4, mode: S.mode, joint: S.joint, inputs: readInputs(), weib: S.weib, bins: S.bins, crit: S.crit, report: S.report.map((r) => ({ G: r.G, In: r.In, no: r.no, joint: r.joint, use: r.use, check: !!r.check })) }, null, 1), 'Project');
+$('openBtn').onclick = () => $('openFile').click();
+$('openFile').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const p = JSON.parse(await f.text()); if (p.app !== 'TRISHUL') throw 0;
+    S.joint = p.joint; S.weib = p.weib; S.bins = p.bins; S.crit = p.crit; S.mode = p.mode || 'design'; S.search = null; S.E = null; buildInputs(); setMode(S.mode);
+    const { R, In } = p.inputs, set = (id, v) => { if ($(id)) $(id).value = v; };
+    if (R.checkG) { const G = R.checkG; set('cD', G.D); set('cT', G.T); set('rL', G.L); [0, 1].forEach((i) => { if (G.br[i]) { set(`cd${i}`, G.br[i].d); set(`ct${i}`, G.br[i].t); set(`cth${i}`, G.br[i].theta); } }); set('cg', G.g); set('cq', -G.g); }
+    else {
+    set('rD0', R.D[0]); set('rD1', R.D[1]); set('rT0', R.T[0]); set('rT1', R.T[1]); set('rL', R.L); set('rth0', R.theta[0]); set('rth1', R.theta[1]); set('rg0', R.g[0]); set('rg1', R.g[1]); set('nS', R.n);
+    R.d.forEach((v, i) => { set(`rd${i}_0`, v[0]); set(`rd${i}_1`, v[1]); set(`rt${i}_0`, R.t[i][0]); set(`rt${i}_1`, R.t[i][1]); }); }
+    In.static.P.forEach((v, i) => { set('P' + i, v); set('Mi' + i, In.static.Mipb[i]); set('Mo' + i, In.static.Mopb[i]); });
+    set('Pc', In.static.Pc); set('Mci', In.static.Mcipb); set('Mco', In.static.Mcopb); set('Fy', In.Fy); set('FS', In.FS); set('life', In.life); set('SF', In.SF); set('env', In.env);
+    (S.weib ? $('tWeib') : $('tTable')).click();
+    S.report = (p.report || []).map((r) => ({ ...r, key: JSON.stringify([r.G, r.In]) }));
+    go(1);
+  } catch (err) { alertBox('That file is not a TRISHUL project.'); }
+};
+function alertBox(m) { $('loadState').textContent = m; }
+$('loadExample').onclick = () => { S.joint = 'KT'; S.mode = 'design'; S.search = null; S.E = null; buildInputs(); S.picked = true; showHome(); renderGallery(); go(1); };
+
+// ---------------------------------------------------------------- boot: load the FE databases (2.9 MB) with progress
+(async () => {
+  renderNav(); renderGallery(); buildInputs();
+  try {
+    $('loadState').textContent = 'Loading FE databases (3 MB)…';
+    if (!window.TRISHUL_MODELS_RAW) await loadScript('trishul_models.js');
+    MODELS = Trishul.decodeModels(window.TRISHUL_MODELS_RAW); window.TRISHUL_MODELS_RAW = null;
+    $('loadState').textContent = `FE databases ready · ${Object.values(MODELS).reduce((a, m) => a + Object.keys(m.gp).length, 0)} GP models`;
+  } catch (e) { $('loadState').textContent = 'Could not load the FE databases.'; }
+})();
+}
+</script>
+</body>
+</html>
