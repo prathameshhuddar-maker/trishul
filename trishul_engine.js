@@ -145,7 +145,10 @@
     const H = []; let msgs = [];
     const thkOf = (side, k) => (side === 'chord' ? G.T : G.br[k].t);
     const addLog = (J, key, U, ref, w, wb, s, loc, src, load, th, isOwn) => {
-      const r = gpEval(models, J, key, U, allSd || models[J].gp[key].weak);
+      // VAL3 (17 Dec 2026): for overlapped K the GP mean under-reads the lap-brace welds where the design
+      // search optimises (selection bias), so every overlapped K SCF uses the upper 95 % bound.
+      const r = gpEval(models, J, key, U, allSd || models[J].gp[key].weak || J === 'OK');
+      if (J === 'OK') r.weak = true;
       const fe = ref * Math.exp(r.mu);
       const hi = isNaN(r.sd) ? NaN : ref * Math.exp(r.mu + 1.96 * r.sd);
       const lo = isNaN(r.sd) ? NaN : ref * Math.exp(r.mu - 1.96 * r.sd);
